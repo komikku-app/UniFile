@@ -257,7 +257,8 @@ class AssetFile extends UniFile {
     @NonNull
     @Override
     public UniRandomAccessFile createRandomAccessFile(String mode) throws IOException {
-        if (!"r".equals(mode)) {
+        // Check mode
+        if (!"r".equals(ContentFiles.toProviderMode(mode))) {
             throw new IOException("Unsupported mode: " + mode);
         }
 
@@ -266,6 +267,6 @@ class AssetFile extends UniFile {
             throw new IOException("Can't open AssetFileDescriptor");
         }
 
-        return new RawRandomAccessFile(TrickRandomAccessFile.create(afd, mode));
+        return new FdRandomAccessFile(afd);
     }
 }
