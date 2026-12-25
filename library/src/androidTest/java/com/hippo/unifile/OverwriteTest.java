@@ -201,6 +201,42 @@ public class OverwriteTest {
     }
 
     @Test
+    public void randomAccessFile_rangeOutsideTheArrayChangesNothing() throws IOException {
+        write(mFile, LONG);
+
+        final int[][] ranges = {
+                { -1, 1 }, { 0, -1 }, { 0, 11 }, { 5, 6 }, { 11, 0 }, { -1, 0 },
+                { 1, Integer.MAX_VALUE }, { Integer.MAX_VALUE, 1 },
+        };
+        final UniRandomAccessFile raf = mFile.createRandomAccessFile("rw");
+        try {
+            for (int[] range : ranges) {
+                final String message = Arrays.toString(range);
+                try {
+                    raf.read(new byte[10], range[0], range[1]);
+                    fail("read " + message);
+                } catch (IndexOutOfBoundsException expected) {
+                    // The same as java.io.RandomAccessFile
+                }
+                try {
+                    raf.write(SHORT, range[0], range[1]);
+                    fail("write " + message);
+                } catch (IndexOutOfBoundsException expected) {
+                    // The same as java.io.RandomAccessFile
+                }
+                assertEquals(message, 0, raf.getFilePointer());
+            }
+
+            // The end of the array is still a range
+            raf.read(new byte[10], 10, 0);
+            raf.write(SHORT, 10, 0);
+        } finally {
+            raf.close();
+        }
+        assertContent(LONG, mFile);
+    }
+
+    @Test
     public void randomAccessFileSetLength_cutsAndExtends() throws IOException {
         for (String mode : new String[] { "rw", "rws", "rwd" }) {
             write(mFile, LONG);

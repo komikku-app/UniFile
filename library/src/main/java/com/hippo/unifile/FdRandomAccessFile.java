@@ -89,6 +89,14 @@ final class FdRandomAccessFile implements UniRandomAccessFile {
         return new IOException(e.getMessage(), e);
     }
 
+    /** Checks a range of an array as RandomAccessFile does, also where nothing is asked for. */
+    private static void checkRange(byte[] b, int off, int len) {
+        if (off < 0 || len < 0 || off > b.length - len) {
+            throw new ArrayIndexOutOfBoundsException("length=" + b.length
+                    + "; regionStart=" + off + "; regionLength=" + len);
+        }
+    }
+
     /**
      * Does after a change what the mode asks for. A provider knows "rw" only,
      * and RandomAccessFile syncs by hand on Android as well.
@@ -183,6 +191,7 @@ final class FdRandomAccessFile implements UniRandomAccessFile {
 
     @Override
     public void read(byte[] b, int off, int len) throws IOException {
+        checkRange(b, off, len);
         int done = 0;
         while (done < len) {
             long count = len - done;
@@ -211,6 +220,7 @@ final class FdRandomAccessFile implements UniRandomAccessFile {
 
     @Override
     public void write(byte[] b, int off, int len) throws IOException {
+        checkRange(b, off, len);
         if (mLength >= 0) {
             throw new IOException("Read only");
         }
