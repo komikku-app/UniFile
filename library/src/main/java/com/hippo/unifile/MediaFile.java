@@ -18,7 +18,6 @@ package com.hippo.unifile;
 
 import android.content.Context;
 import android.net.Uri;
-import android.os.ParcelFileDescriptor;
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
@@ -154,44 +153,24 @@ class MediaFile extends UniFile {
     @NonNull
     @Override
     public OutputStream openOutputStream() throws IOException {
-        return TrickOutputStream.create(mContext, mUri, "w");
+        return openOutputStream(false);
     }
 
     @NonNull
     @Override
     public OutputStream openOutputStream(boolean append) throws IOException {
-        return TrickOutputStream.create(mContext, mUri, append ? "wa" : "w");
+        return ContentFiles.openOutputStream(mContext, mUri, append, true);
     }
 
     @NonNull
     @Override
     public InputStream openInputStream() throws IOException {
-        InputStream is;
-        try {
-            is = mContext.getContentResolver().openInputStream(mUri);
-        } catch (Exception e) {
-            throw new IOException("Can't open InputStream");
-        }
-        if (is == null) {
-            throw new IOException("Can't open InputStream");
-        }
-        return is;
+        return ContentFiles.openInputStream(mContext, mUri);
     }
 
     @NonNull
     @Override
     public UniRandomAccessFile createRandomAccessFile(String mode) throws IOException {
-        ParcelFileDescriptor pfd;
-
-        try {
-            pfd = mContext.getContentResolver().openFileDescriptor(mUri, mode);
-        } catch (Exception e) {
-            throw new IOException("Can't open ParcelFileDescriptor");
-        }
-        if (pfd == null) {
-            throw new IOException("Can't open ParcelFileDescriptor");
-        }
-
-        return new RawRandomAccessFile(TrickRandomAccessFile.create(pfd, mode));
+        return ContentFiles.openRandomAccessFile(mContext, mUri, mode);
     }
 }

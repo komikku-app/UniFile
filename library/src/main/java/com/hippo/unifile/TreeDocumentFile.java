@@ -18,7 +18,6 @@ package com.hippo.unifile;
 
 import android.content.Context;
 import android.net.Uri;
-import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.text.TextUtils;
 import android.util.Log;
@@ -284,20 +283,7 @@ class TreeDocumentFile extends UniFile {
     @NonNull
     @Override
     public OutputStream openOutputStream() throws IOException {
-        if (isDirectory()) {
-            throw new IOException("Can't open OutputStream from a directory");
-        }
-
-        OutputStream os;
-        try {
-            os = mContext.getContentResolver().openOutputStream(mUri);
-        } catch (Exception e) {
-            throw new IOException("Can't open OutputStream");
-        }
-        if (os == null) {
-            throw new IOException("Can't open OutputStream");
-        }
-        return os;
+        return openOutputStream(false);
     }
 
     @NonNull
@@ -307,16 +293,7 @@ class TreeDocumentFile extends UniFile {
             throw new IOException("Can't open OutputStream from a directory");
         }
 
-        OutputStream os;
-        try {
-            os = mContext.getContentResolver().openOutputStream(mUri, append ? "wa" : "w");
-        } catch (Exception e) {
-            throw new IOException("Can't open OutputStream");
-        }
-        if (os == null) {
-            throw new IOException("Can't open OutputStream");
-        }
-        return os;
+        return ContentFiles.openOutputStream(mContext, mUri, append, false);
     }
 
     @NonNull
@@ -326,16 +303,7 @@ class TreeDocumentFile extends UniFile {
             throw new IOException("Can't open InputStream from a directory");
         }
 
-        InputStream is;
-        try {
-            is = mContext.getContentResolver().openInputStream(mUri);
-        } catch (Exception e) {
-            throw new IOException("Can't open InputStream");
-        }
-        if (is == null) {
-            throw new IOException("Can't open InputStream");
-        }
-        return is;
+        return ContentFiles.openInputStream(mContext, mUri);
     }
 
     @NonNull
@@ -346,17 +314,7 @@ class TreeDocumentFile extends UniFile {
             throw new IOException("Can't make sure it is file");
         }
 
-        ParcelFileDescriptor pfd;
-        try {
-            pfd = mContext.getContentResolver().openFileDescriptor(mUri, mode);
-        } catch (Exception e) {
-            throw new IOException("Can't open ParcelFileDescriptor");
-        }
-        if (pfd == null) {
-            throw new IOException("Can't open ParcelFileDescriptor");
-        }
-
-        return new RawRandomAccessFile(TrickRandomAccessFile.create(pfd, mode));
+        return ContentFiles.openRandomAccessFile(mContext, mUri, mode);
     }
 
     private void invalidateName() {

@@ -81,6 +81,16 @@ path = file.getFilePath();
 raf = file.createRandomAccessFile("rw");
 ```
 
+# Tests
+
+The tests are instrumented tests in `library/src/androidTest`. They run on a device or an emulator:
+
+    ./gradlew :library:connectedDebugAndroidTest
+
+With more than one device attached, `ANDROID_SERIAL` picks the one to run on.
+
+`ExternalStorageTest` operates the system picker to get a folder and a file of the shared storage, as an app gets them from its user. It finds the buttons of the picker by their English text, and it is skipped where it can not operate the picker. The other tests need no picker: they use the providers of the test app, which open a file with the mode the platform parses.
+
 # License
 
     Copyright (C) 2015-2016 Hippo Seven

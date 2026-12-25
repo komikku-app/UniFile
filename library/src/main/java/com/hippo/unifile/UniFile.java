@@ -433,10 +433,14 @@ public abstract class UniFile {
     public abstract boolean renameTo(String displayName);
 
     /**
-     * Open a stream on to the content associated with the file, clean it if it exists
+     * Open a stream on to the content associated with the file. What is
+     * written replaces the content of the file, on every kind of file:
+     * nothing of a longer content is left after it.
+     * The same as {@link #openOutputStream(boolean) openOutputStream(false)}.
      *
      * @return the {@link OutputStream}
-     * @throws IOException
+     * @throws IOException if the file can not be opened. For a content uri
+     *                     the failure of its provider is the cause.
      */
     @NonNull
     public abstract OutputStream openOutputStream() throws IOException;
@@ -444,9 +448,11 @@ public abstract class UniFile {
     /**
      * Open a stream on to the content associated with the file
      *
-     * @param append {@code true} for do not clean it if it exists
+     * @param append {@code true} to write after the content of the file,
+     *               {@code false} to replace it
      * @return the {@link OutputStream}
-     * @throws IOException
+     * @throws IOException if the file can not be opened. For a content uri
+     *                     the failure of its provider is the cause.
      */
     @NonNull
     public abstract OutputStream openOutputStream(boolean append) throws IOException;

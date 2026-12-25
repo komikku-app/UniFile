@@ -51,19 +51,21 @@ class TrickOutputStream extends FileOutputStream {
         super.close();
     }
 
+    /**
+     * @param mode a mode of a content provider. Which one replaces the
+     *             content of the file is up to {@link ContentFiles}.
+     * @throws IOException if the provider fails or gives no descriptor.
+     *                     A provider may throw a RuntimeException as well.
+     */
     @NonNull
     static OutputStream create(Context context, Uri uri, String mode) throws IOException {
-        ParcelFileDescriptor pfd;
-        try {
-            pfd = context.getContentResolver().openFileDescriptor(uri, mode);
-        } catch (Exception e) {
-            throw new IOException("Can't get ParcelFileDescriptor");
-        }
+        final ParcelFileDescriptor pfd = context.getContentResolver().openFileDescriptor(uri, mode);
         if (pfd == null) {
             throw new IOException("Can't get ParcelFileDescriptor");
         }
-        FileDescriptor fd = pfd.getFileDescriptor();
+        final FileDescriptor fd = pfd.getFileDescriptor();
         if (fd == null) {
+            pfd.close();
             throw new IOException("Can't get FileDescriptor");
         }
 
