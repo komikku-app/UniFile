@@ -59,9 +59,13 @@ final class TestProviders {
     /** Every mode the providers were asked for, in order. */
     static final List<String> sModes = Collections.synchronizedList(new ArrayList<String>());
 
+    /** The type of every document that was created, in order. */
+    static final List<String> sTypes = Collections.synchronizedList(new ArrayList<String>());
+
     static void reset() {
         sPolicy = Policy.PLATFORM;
         sModes.clear();
+        sTypes.clear();
     }
 
     static File dir(Context context) {

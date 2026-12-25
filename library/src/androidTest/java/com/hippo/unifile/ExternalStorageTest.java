@@ -196,4 +196,17 @@ public class ExternalStorageTest {
         assertEquals(1, files.length);
         assertTrue(file.delete());
     }
+
+    @Test
+    public void createFile_keepsTheNameItIsGiven() {
+        final UniFile tree = UniFile.fromUri(mContext, sTree);
+        assertNotNull(tree);
+        final UniFile raw = UniFile.fromFile(mContext.getCacheDir());
+        assertNotNull(raw);
+
+        for (String name : CreateFileTest.NAMES) {
+            CreateFileTest.assertKeepsName(raw, "raw-" + name);
+            CreateFileTest.assertKeepsName(tree, "named-" + name);
+        }
+    }
 }
