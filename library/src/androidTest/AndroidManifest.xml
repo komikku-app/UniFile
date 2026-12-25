@@ -1,0 +1,36 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.hippo.unifile.test">
+
+    <!-- MediaStoreFileTest inserts a row into MediaStore below Android 10 -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <application>
+
+        <!-- A documents provider that opens files the way the platform's
+             FileSystemProvider does: ParcelFileDescriptor.parseMode(mode) -->
+        <provider
+            android:name="com.hippo.unifile.TestDocumentsProvider"
+            android:authorities="com.hippo.unifile.test.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
+        <!-- A plain content provider, UniFile wraps its uris in MediaFile -->
+        <provider
+            android:name="com.hippo.unifile.TestFileProvider"
+            android:authorities="com.hippo.unifile.test.files"
+            android:exported="false" />
+
+        <activity
+            android:name="com.hippo.unifile.PickerActivity"
+            android:exported="false" />
+
+    </application>
+
+</manifest>
