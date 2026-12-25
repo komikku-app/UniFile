@@ -21,6 +21,7 @@ import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract.Document;
 import android.provider.DocumentsContract.Root;
 import android.provider.DocumentsProvider;
+import android.webkit.MimeTypeMap;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -143,9 +144,37 @@ public class TestDocumentsProvider extends DocumentsProvider {
                 || documentId.startsWith(parentDocumentId + "/");
     }
 
+    /**
+     * Names a new document as FileUtils.buildUniqueFile() of the platform
+     * does: a display name whose extension does not belong to the mime type
+     * gets the extension of the mime type added.
+     */
+    private static String nameFor(String mimeType, String displayName) {
+        final MimeTypeMap map = MimeTypeMap.getSingleton();
+        final int lastDot = displayName.lastIndexOf('.');
+        final String ext = lastDot >= 0 ? displayName.substring(lastDot + 1) : null;
+        String mimeTypeFromExt = ext != null ? map.getMimeTypeFromExtension(ext.toLowerCase()) : null;
+        if (mimeTypeFromExt == null) {
+            mimeTypeFromExt = "application/octet-stream";
+        }
+        final String extFromMimeType = "application/octet-stream".equals(mimeType)
+                ? null : map.getExtensionFromMimeType(mimeType);
+
+        if (mimeType.equals(mimeTypeFromExt) || (ext != null && ext.equals(extFromMimeType))
+                || extFromMimeType == null) {
+            return displayName;
+        } else {
+            return displayName + "." + extFromMimeType;
+        }
+    }
+
     @Override
     public String createDocument(String parentDocumentId, String mimeType, String displayName)
             throws FileNotFoundException {
+        if (!Document.MIME_TYPE_DIR.equals(mimeType)) {
+            TestProviders.sTypes.add(mimeType);
+            displayName = nameFor(mimeType, displayName);
+        }
         final File file = new File(fileFor(parentDocumentId), displayName);
         if (Document.MIME_TYPE_DIR.equals(mimeType)) {
             if (!file.mkdir()) {

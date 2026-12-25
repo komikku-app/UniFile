@@ -30,6 +30,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Locale;
 
 class TreeDocumentFile extends UniFile {
 
@@ -74,9 +75,20 @@ class TreeDocumentFile extends UniFile {
             if (index > 0) {
                 String name = displayName.substring(0, index);
                 String extension = displayName.substring(index + 1);
-                String mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
+                String mimeType = getMimeType(extension);
                 if (!TextUtils.isEmpty(mimeType)) {
-                    final Uri result = DocumentsContractApi21.createFile(mContext, mUri, mimeType, name);
+                    // Leave the extension to the provider, which adds the one of the
+                    // MimeType, only if that gives this display name. It does not for
+                    // "a.jpeg" and "a.JPG", which would come back as "a.jpg", nor for
+                    // "a.jpg.jpg": "a.jpg" fits the MimeType already. The next
+                    // createFile() or findFile() would not find such a file.
+                    // The provider keeps a whole name that fits the MimeType,
+                    // com.android.externalstorage.documents since Android 8 at the latest.
+                    boolean added = extension.equals(
+                            MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType))
+                            && !mimeType.equals(getMimeType(name.substring(name.lastIndexOf('.') + 1)));
+                    final Uri result = DocumentsContractApi21.createFile(mContext, mUri, mimeType,
+                            added ? name : displayName);
                     return (result != null) ? new TreeDocumentFile(this, mContext, result) : null;
                 }
             }
@@ -85,6 +97,11 @@ class TreeDocumentFile extends UniFile {
             final Uri result = DocumentsContractApi21.createFile(mContext, mUri, "application/octet-stream", displayName);
             return (result != null) ? new TreeDocumentFile(this, mContext, result) : null;
         }
+    }
+
+    @Nullable
+    private static String getMimeType(String extension) {
+        return MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.toLowerCase(Locale.ROOT));
     }
 
     @Override
