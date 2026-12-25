@@ -46,6 +46,8 @@ final class TestProviders {
         REFUSE_WT_NOT_TRUNCATABLE,
         /** A provider that takes the content through a pipe and does not know "wt". */
         REFUSE_WT_PIPE,
+        /** A file that can be written but not synced: /dev/null. */
+        NOT_SYNCABLE,
         /** The caller holds no permission. */
         SECURITY_EXCEPTION,
         /** Nothing can be opened. */
@@ -109,6 +111,9 @@ final class TestProviders {
                 } catch (IOException e) {
                     throw new FileNotFoundException("Failed to open a pipe: " + e);
                 }
+            case NOT_SYNCABLE:
+                return ParcelFileDescriptor.open(new File("/dev/null"),
+                        ParcelFileDescriptor.parseMode(mode));
             case SECURITY_EXCEPTION:
                 throw new SecurityException("Permission Denial: opening " + file.getName());
             case FILE_NOT_FOUND:

@@ -45,6 +45,8 @@ final class ContentFiles {
 
     private static final String TAG = ContentFiles.class.getSimpleName();
 
+    private static final String MODE_READ = "r";
+    private static final String MODE_READ_WRITE = "rw";
     /** Write only. Whether it truncates is up to the provider and the Android version. */
     private static final String MODE_WRITE = "w";
     private static final String MODE_WRITE_TRUNCATE = "wt";
@@ -151,16 +153,24 @@ final class ContentFiles {
     }
 
     /**
-     * Opens the file for random access.
+     * Opens the file for random access. A file opened with "rw" keeps its content.
      *
+     * @param mode a mode of {@link java.io.RandomAccessFile}: "r", "rw", "rws" or "rwd".
+     *             A provider is asked for "rw" in place of "rws" and "rwd",
+     *             the file is synced here.
+     * @throws IllegalArgumentException if the mode is none of these, before
+     *                                  anything is opened: to a provider "wt"
+     *                                  and "rwt" mean to truncate the file
      * @throws IOException with the failure of the provider as its cause
      */
     @NonNull
     static UniRandomAccessFile openRandomAccessFile(Context context, Uri uri, String mode)
             throws IOException {
+        final String providerMode = toProviderMode(mode);
+
         final ParcelFileDescriptor pfd;
         try {
-            pfd = context.getContentResolver().openFileDescriptor(uri, mode);
+            pfd = context.getContentResolver().openFileDescriptor(uri, providerMode);
         } catch (Exception e) {
             throw new IOException("Can't open ParcelFileDescriptor", e);
         }
@@ -168,6 +178,23 @@ final class ContentFiles {
             throw new IOException("Can't open ParcelFileDescriptor");
         }
 
-        return new RawRandomAccessFile(TrickRandomAccessFile.create(pfd, mode));
+        return new FdRandomAccessFile(pfd, mode);
+    }
+
+    /**
+     * Checks a mode of {@link java.io.RandomAccessFile} as it does.
+     *
+     * @return the mode to ask a provider for
+     */
+    @NonNull
+    static String toProviderMode(String mode) {
+        if ("r".equals(mode)) {
+            return MODE_READ;
+        } else if ("rw".equals(mode) || "rws".equals(mode) || "rwd".equals(mode)) {
+            return MODE_READ_WRITE;
+        } else {
+            throw new IllegalArgumentException("Illegal mode \"" + mode
+                    + "\" must be one of \"r\", \"rw\", \"rws\", or \"rwd\"");
+        }
     }
 }

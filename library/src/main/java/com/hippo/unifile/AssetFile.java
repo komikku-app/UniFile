@@ -266,6 +266,6 @@ class AssetFile extends UniFile {
             throw new IOException("Can't open AssetFileDescriptor");
         }
 
-        return new RawRandomAccessFile(TrickRandomAccessFile.create(afd, mode));
+        return new FdRandomAccessFile(afd);
     }
 }

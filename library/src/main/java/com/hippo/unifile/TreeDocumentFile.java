@@ -309,6 +309,9 @@ class TreeDocumentFile extends UniFile {
     @NonNull
     @Override
     public UniRandomAccessFile createRandomAccessFile(String mode) throws IOException {
+        // Check mode
+        ContentFiles.toProviderMode(mode);
+
         // Check file
         if (!isFile()) {
             throw new IOException("Can't make sure it is file");

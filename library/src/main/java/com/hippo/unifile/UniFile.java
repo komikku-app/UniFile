@@ -469,9 +469,13 @@ public abstract class UniFile {
     /**
      * Get a random access stuff of the UniFile
      *
-     * @param mode "r" or "rw"
+     * @param mode "r" or "rw". "rw" keeps the content of the file.
+     *             An asset or a resource can only be read.
      * @return the random access stuff
-     * @throws IOException
+     * @throws IOException if the file can not be opened. For a content uri
+     *                     the failure of its provider is the cause.
+     * @throws IllegalArgumentException if the mode is not one of
+     *                                  {@link java.io.RandomAccessFile}
      */
     @NonNull
     public abstract UniRandomAccessFile createRandomAccessFile(String mode) throws IOException;

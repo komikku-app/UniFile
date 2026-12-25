@@ -155,6 +155,31 @@ public class ProviderAnswerTest {
     }
 
     @Test
+    public void randomAccessFileOfASynchronousMode_syncsEveryChange() throws IOException {
+        TestProviders.sPolicy = Policy.NOT_SYNCABLE;
+
+        UniRandomAccessFile raf = mFile.createRandomAccessFile("rw");
+        try {
+            raf.write(SHORT);
+        } finally {
+            raf.close();
+        }
+
+        for (String mode : new String[] { "rws", "rwd" }) {
+            raf = mFile.createRandomAccessFile(mode);
+            try {
+                raf.write(SHORT);
+                fail("\"" + mode + "\" did not sync");
+            } catch (IOException e) {
+                assertTrue(String.valueOf(e.getCause()), e.getCause() instanceof ErrnoException);
+            } finally {
+                raf.close();
+            }
+        }
+        assertEquals(Arrays.asList("rw", "rw", "rw"), TestProviders.sModes);
+    }
+
+    @Test
     public void missingPermission_isTheCause() {
         TestProviders.sPolicy = Policy.SECURITY_EXCEPTION;
 

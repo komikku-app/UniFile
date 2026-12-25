@@ -22,6 +22,7 @@ import static com.hippo.unifile.TestFiles.write;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import android.content.Context;
 import android.provider.DocumentsContract;
@@ -36,6 +37,7 @@ import org.junit.runners.Parameterized;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
 
 /**
  * The same call gives the same file content on every kind of {@link UniFile}
@@ -139,5 +141,62 @@ public class OverwriteTest {
 
         write(mFile, SHORT, true);
         assertContent(concat(concat(LONG, SHORT), SHORT), mFile);
+    }
+
+    @Test
+    public void randomAccessFileReadWrite_keepsTheRest() throws IOException {
+        final byte[] expected = LONG.clone();
+        System.arraycopy(SHORT, 0, expected, 0, SHORT.length);
+
+        for (String mode : new String[] { "rw", "rws", "rwd" }) {
+            write(mFile, LONG);
+
+            final UniRandomAccessFile raf = mFile.createRandomAccessFile(mode);
+            try {
+                assertEquals(LONG.length, raf.length());
+                raf.write(SHORT);
+            } finally {
+                raf.close();
+            }
+            assertContent(expected, mFile);
+        }
+    }
+
+    @Test
+    public void randomAccessFileSetLength_cutsAndExtends() throws IOException {
+        for (String mode : new String[] { "rw", "rws", "rwd" }) {
+            write(mFile, LONG);
+
+            final UniRandomAccessFile raf = mFile.createRandomAccessFile(mode);
+            try {
+                raf.seek(LONG.length);
+                raf.setLength(50);
+                assertEquals(50, raf.length());
+                assertEquals(50, raf.getFilePointer());
+                raf.setLength(60);
+                assertEquals(60, raf.length());
+                assertEquals(50, raf.getFilePointer());
+            } finally {
+                raf.close();
+            }
+            assertContent(concat(Arrays.copyOf(LONG, 50), new byte[10]), mFile);
+        }
+    }
+
+    @Test
+    public void randomAccessFile_modeItDoesNotHaveChangesNothing() throws IOException {
+        write(mFile, LONG);
+
+        // RandomAccessFile has "r", "rw", "rws" and "rwd". The rest are
+        // modes of a content provider, where "wt" and "rwt" truncate.
+        for (String mode : new String[] { "w", "wt", "wa", "rwt", "" }) {
+            try {
+                mFile.createRandomAccessFile(mode).close();
+                fail("mode \"" + mode + "\" was accepted");
+            } catch (IllegalArgumentException expected) {
+                // The same as java.io.RandomAccessFile
+            }
+            assertContent(LONG, mFile);
+        }
     }
 }

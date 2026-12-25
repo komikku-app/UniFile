@@ -112,6 +112,19 @@ public class ExternalStorageTest {
         assertContent(concat(LONG, SHORT), file);
     }
 
+    private static void assertRandomAccessKeepsTheRest(UniFile file) throws IOException {
+        write(file, LONG);
+        final UniRandomAccessFile raf = file.createRandomAccessFile("rw");
+        try {
+            raf.write(SHORT);
+        } finally {
+            raf.close();
+        }
+        final byte[] expected = LONG.clone();
+        System.arraycopy(SHORT, 0, expected, 0, SHORT.length);
+        assertContent(expected, file);
+    }
+
     @Test
     public void rawFile_replacesLongerContent() throws IOException {
         assertReplacesLongerContent(newRawFile());
@@ -140,6 +153,21 @@ public class ExternalStorageTest {
     @Test
     public void pickedFile_appends() throws IOException {
         assertAppends(pickedFile());
+    }
+
+    @Test
+    public void rawFile_randomAccessKeepsTheRest() throws IOException {
+        assertRandomAccessKeepsTheRest(newRawFile());
+    }
+
+    @Test
+    public void fileOfPickedFolder_randomAccessKeepsTheRest() throws IOException {
+        assertRandomAccessKeepsTheRest(newTreeFile());
+    }
+
+    @Test
+    public void pickedFile_randomAccessKeepsTheRest() throws IOException {
+        assertRandomAccessKeepsTheRest(pickedFile());
     }
 
     @Test
