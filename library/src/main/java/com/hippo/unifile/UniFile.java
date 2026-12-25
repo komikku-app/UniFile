@@ -217,6 +217,11 @@ public abstract class UniFile {
 
     /**
      * Create a new file as a direct child of this directory.
+     * <p>
+     * The file gets the name it is asked for where its storage allows it. A
+     * documents provider may still change the name, for example replace a
+     * character that its file system does not take. {@link #getName()} of the
+     * returned file has the name it really got.
      *
      * @param displayName name of new file
      * @return file representing newly created document, or null if failed
