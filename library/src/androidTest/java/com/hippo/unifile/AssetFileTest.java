@@ -25,6 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.util.Arrays;
 
@@ -61,11 +62,20 @@ public class AssetFileTest {
             assertEquals(expected.length, raf.getFilePointer());
 
             raf.seek(1000);
-            final byte[] tail = new byte[100];
+            final byte[] tail = new byte[24];
             raf.read(tail);
-            assertEquals(expected.length, raf.getFilePointer());
-            assertArrayEquals(Arrays.copyOfRange(expected, 1000, 1024), Arrays.copyOf(tail, 24));
-            assertArrayEquals(new byte[76], Arrays.copyOfRange(tail, 24, 100));
+            assertArrayEquals(Arrays.copyOfRange(expected, 1000, 1024), tail);
+
+            // The apk goes on here, the asset does not
+            raf.seek(1000);
+            final byte[] more = new byte[100];
+            try {
+                raf.read(more);
+                fail();
+            } catch (EOFException expectedFailure) {
+                assertEquals(expected.length, raf.getFilePointer());
+                assertArrayEquals(new byte[76], Arrays.copyOfRange(more, 24, 100));
+            }
 
             raf.seek(10);
             assertEquals(1014, raf.skipBytes(5000));
@@ -80,11 +90,21 @@ public class AssetFileTest {
             raf.close();
         }
 
-        try {
-            file.createRandomAccessFile("rw").close();
-            fail();
-        } catch (IOException expectedFailure) {
-            // Read only
+        for (String mode : new String[] { "rw", "rws", "rwd" }) {
+            try {
+                file.createRandomAccessFile(mode).close();
+                fail(mode);
+            } catch (IOException expectedFailure) {
+                // Read only
+            }
+        }
+        for (String mode : new String[] { "w", "wt", "rwt", "" }) {
+            try {
+                file.createRandomAccessFile(mode).close();
+                fail(mode);
+            } catch (IllegalArgumentException expectedFailure) {
+                // The same as every other UniFile
+            }
         }
     }
 }

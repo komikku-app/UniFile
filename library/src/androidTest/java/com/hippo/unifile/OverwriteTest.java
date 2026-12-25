@@ -19,6 +19,7 @@ import static com.hippo.unifile.TestFiles.SHORT;
 import static com.hippo.unifile.TestFiles.assertContent;
 import static com.hippo.unifile.TestFiles.concat;
 import static com.hippo.unifile.TestFiles.write;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -35,6 +36,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 
+import java.io.EOFException;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
@@ -159,6 +161,42 @@ public class OverwriteTest {
                 raf.close();
             }
             assertContent(expected, mFile);
+        }
+    }
+
+    @Test
+    public void randomAccessFileRead_fillsTheArrayOrThrows() throws IOException {
+        write(mFile, concat(LONG, SHORT));
+
+        final UniRandomAccessFile raf = mFile.createRandomAccessFile("r");
+        try {
+            final byte[] first = new byte[LONG.length];
+            raf.read(first);
+            assertArrayEquals(LONG, first);
+
+            final byte[] rest = new byte[SHORT.length + 2];
+            raf.read(rest, 1, SHORT.length);
+            assertArrayEquals(concat(concat(new byte[1], SHORT), new byte[1]), rest);
+
+            // Nothing is left, and nothing is asked for
+            raf.read(new byte[0]);
+            try {
+                raf.read(new byte[1]);
+                fail();
+            } catch (EOFException expected) {
+                // As documented
+            }
+
+            // Less is left than asked for
+            raf.seek(LONG.length);
+            try {
+                raf.read(new byte[SHORT.length + 1]);
+                fail();
+            } catch (EOFException expected) {
+                // As documented
+            }
+        } finally {
+            raf.close();
         }
     }
 

@@ -21,6 +21,7 @@ import android.system.Os;
 import android.system.OsConstants;
 
 import java.io.Closeable;
+import java.io.EOFException;
 import java.io.FileDescriptor;
 import java.io.IOException;
 
@@ -39,7 +40,7 @@ final class FdRandomAccessFile implements UniRandomAccessFile {
     private final FileDescriptor mFd;
     /** Where the content starts in the file of the descriptor. */
     private final long mStart;
-    /** The length of the content, or -1 if it is the whole file. */
+    /** The length of the content, or a negative value if it is the whole file. */
     private final long mLength;
     /** The mode it was opened with: "rws" and "rwd" put every change on the storage at once. */
     private final String mMode;
@@ -56,10 +57,12 @@ final class FdRandomAccessFile implements UniRandomAccessFile {
     /**
      * The part of the file that the descriptor is for, as an asset in an apk.
      * Read only. Closes the descriptor when closed.
+     * <p>
+     * A descriptor that does not declare its length is for a whole file:
+     * AssetFileDescriptor refuses to start such a one anywhere but at 0.
      */
     FdRandomAccessFile(AssetFileDescriptor afd) throws IOException {
-        this(afd, afd.getFileDescriptor(), afd.getStartOffset(),
-                afd.getDeclaredLength() >= 0 ? afd.getDeclaredLength() : -1, "r");
+        this(afd, afd.getFileDescriptor(), afd.getStartOffset(), afd.getDeclaredLength(), "r");
     }
 
     private FdRandomAccessFile(Closeable owner, FileDescriptor fd, long start, long length,
@@ -77,10 +80,7 @@ final class FdRandomAccessFile implements UniRandomAccessFile {
             // Fails here on a pipe or a socket, which have no position
             seek(0);
         } catch (IOException e) {
-            try {
-                owner.close();
-            } catch (IOException ignored) {
-            }
+            IOUtils.closeQuietly(owner);
             throw e;
         }
     }
@@ -183,17 +183,24 @@ final class FdRandomAccessFile implements UniRandomAccessFile {
 
     @Override
     public void read(byte[] b, int off, int len) throws IOException {
-        if (mLength >= 0) {
-            // Stay inside the content
-            len = (int) Math.max(0, Math.min(len, mLength - getFilePointer()));
-        }
-        if (len == 0) {
-            return;
-        }
-        try {
-            Os.read(mFd, b, off, len);
-        } catch (ErrnoException e) {
-            throw rethrow(e);
+        int done = 0;
+        while (done < len) {
+            long count = len - done;
+            if (mLength >= 0) {
+                // Stay inside the content
+                count = Math.min(count, mLength - getFilePointer());
+            }
+
+            final int n;
+            try {
+                n = count > 0 ? Os.read(mFd, b, off + done, (int) count) : 0;
+            } catch (ErrnoException e) {
+                throw rethrow(e);
+            }
+            if (n <= 0) {
+                throw new EOFException("End of the file after " + done + " of " + len + " bytes");
+            }
+            done += n;
         }
     }
 

@@ -93,7 +93,8 @@ public interface UniRandomAccessFile {
      * @param b the buffer into which the data is read
      * @param off the start offset of the data
      * @param len the number of bytes to read
-     * @throws IOException
+     * @throws EOFException if this file reaches the end before reading all the bytes
+     * @throws IOException if an I/O error occurs
      */
     void read(byte[] b, int off, int len) throws IOException;
 

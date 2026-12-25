@@ -469,13 +469,14 @@ public abstract class UniFile {
     /**
      * Get a random access stuff of the UniFile
      *
-     * @param mode "r" or "rw". "rw" keeps the content of the file.
-     *             An asset or a resource can only be read.
+     * @param mode a mode of {@link java.io.RandomAccessFile}: "r" to read,
+     *             "rw" to read and write, "rws" or "rwd" to have every change
+     *             on the storage at once as well. All of them keep the content
+     *             of the file. An asset or a resource can only be opened with "r".
      * @return the random access stuff
-     * @throws IOException if the file can not be opened. For a content uri
-     *                     the failure of its provider is the cause.
-     * @throws IllegalArgumentException if the mode is not one of
-     *                                  {@link java.io.RandomAccessFile}
+     * @throws IOException if the file can not be opened, or not with this mode.
+     *                     For a content uri the failure of its provider is the cause.
+     * @throws IllegalArgumentException if the mode is none of these four
      */
     @NonNull
     public abstract UniRandomAccessFile createRandomAccessFile(String mode) throws IOException;

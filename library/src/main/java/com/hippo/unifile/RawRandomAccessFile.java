@@ -63,12 +63,12 @@ class RawRandomAccessFile implements UniRandomAccessFile {
 
     @Override
     public void read(byte[] b) throws IOException {
-        mFile.read(b);
+        mFile.readFully(b);
     }
 
     @Override
     public void read(byte[] b, int off, int len) throws IOException {
-        mFile.read(b, off, len);
+        mFile.readFully(b, off, len);
     }
 
     @Override
